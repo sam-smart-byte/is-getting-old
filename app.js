@@ -1,70 +1,103 @@
 const SUPABASE_URL = 'https://aezrbjlbkismqzmqwate.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_kkygecd_nGChch3sAeGUlA_zXFPMMks';
 
-// Initialize Supabase
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const feedContainer = document.getElementById('feed');
 const messageInput = document.getElementById('messageInput');
 const imageInput = document.getElementById('imageInput');
 const fileNameDisplay = document.getElementById('fileName');
 const postBtn = document.getElementById('postBtn');
 
+const slideshowEl = document.getElementById('backgroundSlideshow');
+const slideTextEl = document.getElementById('slideText');
+const slideTimeEl = document.getElementById('slideTime');
+
+let posts = [];
+let currentSlideIndex = 0;
+let slideshowInterval = null;
+
 // Update file name display when an image is selected
 imageInput.addEventListener('change', (e) => {
     if (e.target.files.length > 0) {
-        fileNameDisplay.textContent = e.target.files[0].name;
+        fileNameDisplay.textContent = e.target.files[0].name.substring(0, 15) + '...';
     } else {
-        fileNameDisplay.textContent = 'No file selected';
+        fileNameDisplay.textContent = 'No file';
     }
 });
 
-// Format date securely
 function formatDate(isoString) {
     const date = new Date(isoString);
     return date.toLocaleString();
 }
 
+function showSlide(index) {
+    if (posts.length === 0) return;
+    const post = posts[index];
+    
+    // Trigger animation re-flow
+    const slideContent = document.querySelector('.slide-content');
+    slideContent.style.animation = 'none';
+    void slideContent.offsetHeight; // trigger reflow
+    slideContent.style.animation = 'fadeIn 1s ease-in-out';
+    
+    // Set Background Image
+    if (post.image_url) {
+        slideshowEl.style.backgroundImage = `url('${post.image_url}')`;
+    } else {
+        slideshowEl.style.backgroundImage = 'none';
+    }
+    
+    // Set Text
+    if (post.text_content) {
+        slideTextEl.textContent = post.text_content;
+    } else {
+        slideTextEl.textContent = '';
+    }
+    
+    // Set Time
+    slideTimeEl.textContent = `[ ${formatDate(post.created_at)} ]`;
+}
+
+function startSlideshow() {
+    if (slideshowInterval) clearInterval(slideshowInterval);
+    currentSlideIndex = 0;
+    
+    if (posts.length > 0) {
+        showSlide(currentSlideIndex);
+        if (posts.length > 1) {
+            slideshowInterval = setInterval(() => {
+                currentSlideIndex = (currentSlideIndex + 1) % posts.length;
+                showSlide(currentSlideIndex);
+            }, 6000); // 6 seconds per slide
+        }
+    }
+}
+
 // Fetch posts from database
 async function loadPosts() {
-    feedContainer.innerHTML = '<p style="color:#0a0">Fetching transmissions...</p>';
-    
     try {
-        const { data, error } = await supabase
+        const { data, error } = await supabaseClient
             .from('messages')
             .select('*')
             .order('created_at', { ascending: false });
             
         if (error) throw error;
         
-        feedContainer.innerHTML = '';
+        posts = data;
         
-        if (data.length === 0) {
-            feedContainer.innerHTML = '<p style="color:#0a0">No transmissions found. The channel is clear.</p>';
+        if (posts.length === 0) {
+            slideTextEl.textContent = 'No transmissions found.';
+            slideTimeEl.textContent = '';
+            slideshowEl.style.backgroundImage = 'none';
             return;
         }
         
-        data.forEach(post => {
-            const postElement = document.createElement('div');
-            postElement.className = 'post-modern';
-            
-            let html = `<div class="post-time">[${formatDate(post.created_at)}]</div>`;
-            if (post.text_content) {
-                // Escape HTML to prevent XSS
-                const safeText = post.text_content.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-                html += `<div class="post-text">${safeText}</div>`;
-            }
-            if (post.image_url) {
-                html += `<img src="${post.image_url}" class="post-image" alt="Classified Image">`;
-            }
-            
-            postElement.innerHTML = html;
-            feedContainer.appendChild(postElement);
-        });
+        startSlideshow();
         
     } catch (err) {
         console.error("Error fetching posts:", err);
-        feedContainer.innerHTML = '<p style="color:#f00">Error retrieving data. Check connection.</p>';
+        slideTextEl.textContent = 'Error retrieving data.';
+        slideTimeEl.textContent = '';
     }
 }
 
@@ -79,26 +112,24 @@ async function transmitData() {
     }
     
     postBtn.disabled = true;
-    postBtn.textContent = "TRANSMITTING...";
+    postBtn.textContent = "SENDING...";
     
     try {
         let imageUrl = null;
         
         // 1. Upload file to Supabase Storage if present
         if (file) {
-            // Generate unique filename
             const fileExt = file.name.split('.').pop();
             const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
             const filePath = `uploads/${fileName}`;
             
-            const { data: uploadData, error: uploadError } = await supabase.storage
+            const { data: uploadData, error: uploadError } = await supabaseClient.storage
                 .from('images')
                 .upload(filePath, file);
                 
             if (uploadError) throw uploadError;
             
-            // Get public URL
-            const { data: urlData } = supabase.storage
+            const { data: urlData } = supabaseClient.storage
                 .from('images')
                 .getPublicUrl(filePath);
                 
@@ -106,7 +137,7 @@ async function transmitData() {
         }
         
         // 2. Insert row into Database
-        const { error: insertError } = await supabase
+        const { error: insertError } = await supabaseClient
             .from('messages')
             .insert([
                 { text_content: text, image_url: imageUrl }
@@ -117,7 +148,7 @@ async function transmitData() {
         // 3. Reset UI and reload
         messageInput.value = '';
         imageInput.value = '';
-        fileNameDisplay.textContent = 'No file selected';
+        fileNameDisplay.textContent = 'No file';
         
         loadPosts();
         
@@ -126,7 +157,7 @@ async function transmitData() {
         alert("Transmission failed: " + err.message);
     } finally {
         postBtn.disabled = false;
-        postBtn.textContent = "TRANSMIT";
+        postBtn.textContent = "SEND";
     }
 }
 

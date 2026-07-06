@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://aezrbjlbkismqzmqwate.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_kkygecd_nGChch3sAeGUlA_zXFPMMks';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const adminModal = document.getElementById('adminModalOverlay');
 const adminPasswordInput = document.getElementById('adminPasswordInput');
@@ -37,7 +37,7 @@ async function loadAdminPosts() {
     feedContainer.innerHTML = '<p style="color:#ff4d4d">Accessing secure database...</p>';
     
     try {
-        const { data, error } = await supabase
+        const { data, error } = await supabaseClient
             .from('messages')
             .select('*')
             .order('created_at', { ascending: false });
@@ -82,7 +82,7 @@ window.deletePost = async function(id, imageUrl) {
     
     try {
         // 1. Delete from database
-        const { error: dbError } = await supabase
+        const { error: dbError } = await supabaseClient
             .from('messages')
             .delete()
             .eq('id', id);
@@ -96,7 +96,7 @@ window.deletePost = async function(id, imageUrl) {
             const urlParts = imageUrl.split('/images/');
             if (urlParts.length === 2) {
                 const filePath = urlParts[1];
-                await supabase.storage.from('images').remove([filePath]);
+                await supabaseClient.storage.from('images').remove([filePath]);
             }
         }
         
