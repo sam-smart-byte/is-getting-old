@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Director Access - Top Secret</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Modal for Admin -->
+    <div class="overlay active" id="adminModalOverlay">
+        <div class="modal">
+            <h2>ADMIN CLEARANCE</h2>
+            <p>Enter the Director-level password.</p>
+            <input type="password" id="adminPasswordInput" placeholder="Director Password">
+            <button id="adminSubmitBtn" class="action-btn">VERIFY</button>
+            <div id="adminErrorMsg" class="error-text"></div>
+        </div>
+    </div>
+
+    <main class="panel-container" id="adminDashboard" style="display: none;">
+        <h1 class="glitch" data-text="DIRECTOR PANEL">DIRECTOR PANEL</h1>
+        <p style="color: #888; text-align: center; margin-bottom: 1.5rem;">Manage transmissions. Changes reflect instantly.</p>
+        
+        <div class="message-board-modern">
+            <div id="feed" class="feed-modern">
+                <p style="color: var(--red-primary);">Accessing secure database...</p>
+            </div>
+        </div>
+
+        <a href="index.html" class="modern-back-link">&lt; LOCK TERMINAL</a>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
