@@ -8,9 +8,9 @@ const imageInput = document.getElementById('imageInput');
 const fileNameDisplay = document.getElementById('fileName');
 const postBtn = document.getElementById('postBtn');
 
-const slideshowEl = document.getElementById('backgroundSlideshow');
-const slideTextEl = document.getElementById('slideText');
-const slideTimeEl = document.getElementById('slideTime');
+let slideshowEl = document.getElementById('backgroundSlideshow');
+let slideTextEl = document.getElementById('slideText');
+let slideTimeEl = document.getElementById('slideTime');
 
 let posts = [];
 let currentSlideIndex = 0;
@@ -163,5 +163,17 @@ async function transmitData() {
 
 postBtn.addEventListener('click', transmitData);
 
-// Initial load
-loadPosts();
+// Initialize reference to DOM elements after the document is ready
+let slideshowEl, slideTextEl, slideTimeEl;
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Elements are now guaranteed to exist
+    slideshowEl = document.getElementById('backgroundSlideshow');
+    slideTextEl = document.getElementById('slideText');
+    slideTimeEl = document.getElementById('slideTime');
+
+    // Initial load of posts after DOM is ready
+    loadPosts();
+});
+
+// Removed the direct loadPosts() call at the end of the file
